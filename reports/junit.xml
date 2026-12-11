@@ -1,0 +1,12 @@
+<testsuites id="" name="" tests="4" failures="0" skipped="0" errors="0" time="10.453198">
+<testsuite name="booking.crud.spec.ts" timestamp="2026-12-11T20:59:32.240Z" hostname="chromium" tests="4" failures="0" skipped="0" time="7.797" errors="0">
+<testcase name="Booking lifecycle › creates a booking and returns a numeric id" classname="booking.crud.spec.ts" time="2.329">
+</testcase>
+<testcase name="Booking lifecycle › reads the booking back with the values that were stored" classname="booking.crud.spec.ts" time="1.67">
+</testcase>
+<testcase name="Booking lifecycle › PUT replaces the booking and is idempotent" classname="booking.crud.spec.ts" time="1.769">
+</testcase>
+<testcase name="Booking lifecycle › deletes the booking, and a second delete does not 500" classname="booking.crud.spec.ts" time="2.029">
+</testcase>
+</testsuite>
+</testsuites>

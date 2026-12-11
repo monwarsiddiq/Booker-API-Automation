@@ -12,10 +12,10 @@ import 'dotenv/config';
  * See https://playwright.dev/docs/test-configuration.
  */
 export default defineConfig({
-  testDir: './tests/specs',
+  testDir: './tests',
   timeout: 30_000,
   expect: { timeout: 5_000 },
-  fullyParallel: true,                       // only safe because tests are independent
+  fullyParallel: false,                       // only safe because tests are independent
   retries: process.env.CI ? 1 : 0,          // 1 retry hides flakes; more hides bugs
   reporter: [
     ['list'],
