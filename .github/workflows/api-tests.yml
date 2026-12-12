@@ -1,0 +1,35 @@
+name: API Tests
+on:
+  push: { branches: [main] }
+  pull_request:
+  schedule: [{ cron: '0 2 * * *' }]        # nightly: catches drift you did not cause
+  workflow_dispatch:
+
+jobs:
+  functional:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: '20', cache: npm }
+      - run: npm ci
+      - run: npx playwright test
+        env:
+          BASE_URL: ${{ vars.BASE_URL }}
+          API_USER: ${{ secrets.API_USER }}      # secrets, never committed
+          API_PASS: ${{ secrets.API_PASS }}
+      - uses: actions/upload-artifact@v4
+        if: always()                              # upload on failure too — that is when you need it
+        with:
+          name: api-test-reports
+          path: reports/
+          retention-days: 14
+
+  load-test:
+    runs-on: ubuntu-latest
+    needs: functional
+    steps:
+      - uses: actions/checkout@v4
+      - uses: grafana/setup-k6-action@v1
+      - run: k6 run perf/booking-load.ts
+        env: { BASE_URL: "${{ vars.BASE_URL }}" }
