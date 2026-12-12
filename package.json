@@ -3,7 +3,10 @@
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
-  "scripts": {},
+  "scripts": {
+    "test:api": "npx playwright test",
+    "test:perf": "dotenv -e .env -- node -e \"const { spawnSync } = require('child_process'); const r = spawnSync('k6', ['run', '-e', 'BASE_URL=' + (process.env.BASE_URL || ''), 'perf/booking-load.ts'], { stdio: 'inherit', shell: true }); process.exit(r.status ?? 1);\""
+  },
   "repository": {
     "type": "git",
     "url": "git+https://github.com/monwarsiddiq/Booker-API-Automation.git"
@@ -17,10 +20,12 @@
   "devDependencies": {
     "@faker-js/faker": "^10.6.0",
     "@playwright/test": "^1.65.2",
+    "@types/k6": "^2.4.1",
     "@types/node": "^26.6.11",
     "ajv": "^8.20.0",
     "ajv-formats": "^3.0.1",
     "dotenv": "^18.0.10",
+    "dotenv-cli": "^11.1.0",
     "newman": "^6.2.3",
     "typescript": "^7.0.2"
   }
