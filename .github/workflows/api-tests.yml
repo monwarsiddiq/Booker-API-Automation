@@ -2,7 +2,6 @@ name: API Tests
 on:
   push: { branches: [main] }
   pull_request:
-  schedule: [{ cron: '0 2 * * *' }]        # nightly: catches drift you did not cause
   workflow_dispatch:
 
 jobs:
@@ -11,7 +10,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
-        with: { node-version: '20', cache: npm }
+        with: { node-version: '24', cache: npm }
       - run: npm ci
       - run: npx playwright test
         env:
