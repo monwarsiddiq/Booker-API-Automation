@@ -1,53 +1,404 @@
 {
   "info": {
-    "name": "Booking Follow-up Collection",
+    "name": "Booking Negative API Test Cases",
+    "description": "Negative API testing collection for https://restful-booker.herokuapp.com/. Includes sandbox-quirk assertions and RFC/spec drift warnings.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "{{baseUrl}}",
+      "type": "string"
+    },
+    {
+      "key": "validToken",
+      "value": "",
+      "type": "string"
+    },
+    {
+      "key": "validBookingId",
+      "value": "1",
+      "type": "string"
+    },
+    {
+      "key": "nonExistentBookingId",
+      "value": "99999999",
+      "type": "string"
+    }
+  ],
   "item": [
     {
-      "name": "Get Booking By ID",
-      "request": {
-        "method": "GET",
-        "header": [
-          {
-            "key": "Accept",
-            "value": "application/json"
-          }
-        ],
-        "url": {
-          "raw": "{{baseUrl}}/booking/{{bookingid}}",
-          "host": [
-            "{{baseUrl}}"
-          ],
-          "path": [
-            "booking",
-            "{{bookingid}}"
-          ]
-        }
-      },
+      "name": "API-NEG-01 - Auth Invalid Credentials",
       "event": [
         {
           "listen": "test",
           "script": {
-            "type": "text/javascript",
             "exec": [
-              "pm.test(\"status is 200\", () => {",
-              "  pm.response.to.have.status(200);",
+              "const json = pm.response.json();",
+              "pm.test('NEG-01: Fails login without returning a token', function () {",
+              "  pm.expect(pm.response.code).to.be.oneOf([200, 401, 403]);",
+              "  pm.expect(json).to.not.have.property('token');",
               "});",
-              "",
-              "pm.test(\"responds under 1.5s\", () => {",
-              "  pm.expect(pm.response.responseTime).to.be.below(1500);",
-              "});",
-              "",
-              "pm.test(\"schema holds\", () => {",
-              "  const expectedFirstname = pm.variables.get(\"firstname\");",
-              "  const expectedLastname = pm.variables.get(\"lastname\");",
-              "  const expectedTotalprice = pm.variables.get(\"totalprice\");",
-              "});"
-            ]
+              "if (pm.response.code === 200) {",
+              "  console.warn('SANDBOX QUIRK (NEG-01): Returned 200 with reason instead of 401.', json);",
+              "}"
+            ],
+            "type": "text/javascript"
           }
         }
-      ]
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"admin\",\n  \"password\": \"wrongpassword\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/auth",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth"]
+        }
+      }
+    },
+    {
+      "name": "API-NEG-02 - Get Booking Non-Existent Numeric ID",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('NEG-03: Returns 404 Not Found for non-existent ID', function () {",
+              "  pm.response.to.have.status(404);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/booking/{{nonExistentBookingId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["booking", "{{nonExistentBookingId}}"]
+        }
+      }
+    },
+    {
+      "name": "API-NEG-03 - Get Booking Malformed ID / SQLi Probe",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "const body = pm.response.text();",
+              "pm.test('NEG-04: Rejects malformed ID cleanly without DB error leak', function () {",
+              "  pm.expect(pm.response.code).to.be.oneOf([400, 404]);",
+              "  pm.expect(body.toLowerCase()).to.not.include('sql');",
+              "  pm.expect(body.toLowerCase()).to.not.include('sqlite');",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "url": {
+          "raw": "{{baseUrl}}/booking/' OR '1'='1",
+          "host": ["{{baseUrl}}"],
+          "path": ["booking", "' OR '1'='1"]
+        }
+      }
+    },
+    {
+      "name": "API-NEG-04 - Create Booking Missing Required Fields",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('NEG-05: Rejects missing required fields', function () {",
+              "  pm.expect(pm.response.code).to.be.oneOf([400, 422, 500]);",
+              "});",
+              "if (pm.response.code === 500) {",
+              "  console.warn('SANDBOX QUIRK (NEG-05): Missing required fields triggered 500 instead of 400/422.');",
+              "}"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstname\": \"Jane\",\n  \"totalprice\": 150\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/booking",
+          "host": ["{{baseUrl}}"],
+          "path": ["booking"]
+        }
+      }
+    },
+    {
+      "name": "API-NEG-05 - Create Booking Wrong Field Types",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('NEG-06: Rejects wrong data types or flags coercion bug', function () {",
+              "  pm.expect(pm.response.code).to.be.oneOf([200, 400, 422, 500]);",
+              "  if (pm.response.code === 200) {",
+              "    console.warn('BUG/COERCION (NEG-06): Accepted string totalprice/depositpaid as 200.');",
+              "  }",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstname\": \"Alex\",\n  \"lastname\": \"Tester\",\n  \"totalprice\": \"free\",\n  \"depositpaid\": \"yes\",\n  \"bookingdates\": {\n    \"checkin\": \"2026-12-20\",\n    \"checkout\": \"2026-12-25\"\n  },\n  \"additionalneeds\": \"Breakfast\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/booking",
+          "host": ["{{baseUrl}}"],
+          "path": ["booking"]
+        }
+      }
+    },
+    {
+      "name": "API-NEG-06 - Create Booking Boundary & Domain Abuse",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('NEG-07: Evaluates negative price and inverted dates', function () {",
+              "  pm.expect(pm.response.code).to.be.oneOf([200, 400, 422, 500]);",
+              "  if (pm.response.code === 200) {",
+              "    console.warn('DOMAIN BUG (NEG-07): Persisted negative totalprice or checkout before checkin.');",
+              "  }",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstname\": \"Boundary\",\n  \"lastname\": \"User\",\n  \"totalprice\": -500,\n  \"depositpaid\": true,\n  \"bookingdates\": {\n    \"checkin\": \"2026-12-30\",\n    \"checkout\": \"2026-12-10\"\n  },\n  \"additionalneeds\": \"None\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/booking",
+          "host": ["{{baseUrl}}"],
+          "path": ["booking"]
+        }
+      }
+    },
+    {
+      "name": "API-NEG-07 - Full Update (PUT) Unauthenticated",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('NEG-08: Rejects unauthenticated PUT with 401/403', function () {",
+              "  pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Cookie", "value": "token=invalid_or_expired_token" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstname\": \"Unauthorized\",\n  \"lastname\": \"Update\",\n  \"totalprice\": 100,\n  \"depositpaid\": false,\n  \"bookingdates\": {\n    \"checkin\": \"2026-12-21\",\n    \"checkout\": \"2026-12-23\"\n  },\n  \"additionalneeds\": \"None\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/booking/{{validBookingId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["booking", "{{validBookingId}}"]
+        }
+      }
+    },
+    {
+      "name": "API-NEG-08 - Full Update (PUT) Authenticated Partial Body",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('NEG-09: Rejects PUT with incomplete payload', function () {",
+              "  pm.expect(pm.response.code).to.be.oneOf([400, 401, 403, 422]);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PUT",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" },
+          { "key": "Cookie", "value": "token={{validToken}}" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstname\": \"OnlyFirstName\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/booking/{{validBookingId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["booking", "{{validBookingId}}"]
+        }
+      }
+    },
+    {
+      "name": "API-NEG-09 - Partial Update (PATCH) Unauthenticated",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('NEG-10: Rejects unauthenticated PATCH with 401/403', function () {",
+              "  pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "PATCH",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstname\": \"BlockedPatch\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/booking/{{validBookingId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["booking", "{{validBookingId}}"]
+        }
+      }
+    },
+    {
+      "name": "API-NEG-10 - Delete Booking Unauthenticated or Missing ID",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('NEG-11: Rejects unauthenticated or missing-ID DELETE', function () {",
+              "  pm.expect(pm.response.code).to.be.oneOf([401, 403, 404, 405]);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "Cookie", "value": "token={{validToken}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/booking/{{nonExistentBookingId}}",
+          "host": ["{{baseUrl}}"],
+          "path": ["booking", "{{nonExistentBookingId}}"]
+        }
+      }
+    },
+    {
+      "name": "API-NEG-11 - Delete Collection Endpoint (/booking without ID)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('NEG-12: Blocks bulk delete on /booking collection', function () {",
+              "  pm.expect(pm.response.code).to.be.oneOf([403, 404, 405]);",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          { "key": "Cookie", "value": "token={{validToken}}" }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/booking",
+          "host": ["{{baseUrl}}"],
+          "path": ["booking"]
+        }
+      }
+    },
+    {
+      "name": "API-NEG-12 - Create Booking XSS Payload Probe",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('NEG-13: Handles XSS payload without unescaped execution metadata', function () {",
+              "  pm.expect(pm.response.code).to.be.oneOf([200, 400, 422]);",
+              "  if (pm.response.code === 200) {",
+              "    const json = pm.response.json();",
+              "    console.warn('SECURITY CHECK (NEG-13): Stored raw script string; verify output encoding in UI.', json.booking);",
+              "  }",
+              "});"
+            ],
+            "type": "text/javascript"
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          { "key": "Content-Type", "value": "application/json" }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"firstname\": \"<script>alert(1)</script>\",\n  \"lastname\": \"XSS\",\n  \"totalprice\": 120,\n  \"depositpaid\": true,\n  \"bookingdates\": {\n    \"checkin\": \"2026-12-22\",\n    \"checkout\": \"2026-12-24\"\n  },\n  \"additionalneeds\": \"<img src=x onerror=alert(1)>\"\n}"
+        },
+        "url": {
+          "raw": "{{baseUrl}}/booking",
+          "host": ["{{baseUrl}}"],
+          "path": ["booking"]
+        }
+      }
     }
   ]
 }

@@ -5,7 +5,7 @@ import { expectValidBooking } from '../helpers/schema.js';
 import { execFileSync } from 'node:child_process';
 
 test.describe('Booking lifecycle', () => {
-  test('Create a booking and returns a numeric id', async ({ api }) => {
+  test('API-POS-01 - Create a booking and returns a numeric id', async ({ api }) => {
     const payload = newBooking();
     const res = await api.post('/booking', { data: payload });
     expect(res.status()).toBe(200);
@@ -16,13 +16,13 @@ test.describe('Booking lifecycle', () => {
     expect(typeof body.bookingid).toBe('number');
   });
   
-  test('GET the booking back with the values that were stored', async ({ api, createdBooking }) => {
+  test('API-POS-02 - GET the booking back with the values that were stored', async ({ api, createdBooking }) => {
     const res = await api.get(`/booking/${createdBooking.id}`);
     expect(res.status()).toBe(200);
     expect(await res.json()).toMatchObject(createdBooking.payload);
   });
 
-  test('Run Postman collection JSON with createdBooking id', async ({ createdBooking }) => {
+  test('API-POS-03 - Run Postman collection to verify negative scenarios', async ({ createdBooking }) => {
     const newmanScript = path.resolve('node_modules/newman/bin/newman.js');
     const baseUrl = process.env.API_BASE_URL ?? 'https://restful-booker.herokuapp.com';
 
@@ -34,14 +34,6 @@ test.describe('Booking lifecycle', () => {
           'postman/booking-api-collection.json',
           '--env-var',
           `baseUrl=${baseUrl}`,
-          '--env-var',
-          `bookingid=${createdBooking.id}`,
-          '--env-var',
-          `firstname=${createdBooking.payload.firstname}`,
-          '--env-var',
-          `lastname=${createdBooking.payload.lastname}`,
-          '--env-var',
-          `totalprice=${createdBooking.payload.totalprice}`,
           '--reporters',
           'cli',
         ],
@@ -49,7 +41,7 @@ test.describe('Booking lifecycle', () => {
       );
     });
 
-    test('PATCH partially updates the booking and preserves other fields', async ({ api, token, createdBooking }) => {
+    test('API-POS-04 - PATCH partially updates the booking and preserves other fields', async ({ api, token, createdBooking }) => {
       const headers = { Cookie: `token=${token}` };
       const patchData = { firstname: 'Liam', totalprice: 910 };
 
@@ -65,7 +57,7 @@ test.describe('Booking lifecycle', () => {
       expect(await getRes.json()).toMatchObject({ ...createdBooking.payload, ...patchData });
     });
 
-    test('PUT replaces the booking and is idempotent', async ({ api, token, createdBooking }) => {
+    test('API-POS-05 - PUT replaces the booking and is idempotent', async ({ api, token, createdBooking }) => {
       const updated = newBooking({ firstname: 'Grace', totalprice: 777 });
       const headers = { Cookie: `token=${token}` };
 
@@ -77,7 +69,7 @@ test.describe('Booking lifecycle', () => {
       expect(await secondReq.json()).toEqual(await secondReq.json()); // same result twice
     });
 
-    test('Delete the booking, and a second delete does not 500', async ({ api, token, createdBooking }) => {
+    test('API-POS-06 - Delete the booking, and a second delete does not gives 500', async ({ api, token, createdBooking }) => {
       const headers = { Cookie: `token=${token}` };
       expect((await api.delete(`/booking/${createdBooking.id}`, { headers })).status()).toBe(201);
       expect((await api.get(`/booking/${createdBooking.id}`)).status()).toBe(404);
