@@ -63,17 +63,11 @@ brew install k6
 npm install --save-dev @types/k6
 ```
 
-### Check the install and run a script
+### Check the install and run the script
 
 ```bash
 k6 version
-k6 run perf/<script>.js
-```
-
-Execute the k6 with passing the environment value and write a machine-readable summary:
-
-```bash
-dotenv -e .env -- node -e "const { spawnSync } = require('child_process'); const r = spawnSync('k6', ['run', '-e', 'BASE_URL=' + (process.env.BASE_URL || ''), 'perf/booking-load.ts'], { stdio: 'inherit', shell: true }); process.exit(r.status ?? 1);
+npm run test:perf
 ```
 
 ## Set up Postman and Newman

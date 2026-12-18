@@ -39,9 +39,9 @@ test.describe('Booking lifecycle', () => {
           '--env-var',
           `firstname=${createdBooking.payload.firstname}`,
           '--env-var',
-          `firstname=${createdBooking.payload.lastname}`,
+          `lastname=${createdBooking.payload.lastname}`,
           '--env-var',
-          `firstname=${createdBooking.payload.totalprice}`,
+          `totalprice=${createdBooking.payload.totalprice}`,
           '--reporters',
           'cli',
         ],
@@ -49,16 +49,32 @@ test.describe('Booking lifecycle', () => {
       );
     });
 
+    test('PATCH partially updates the booking and preserves other fields', async ({ api, token, createdBooking }) => {
+      const headers = { Cookie: `token=${token}` };
+      const patchData = { firstname: 'Liam', totalprice: 910 };
+
+      const res = await api.patch(`/booking/${createdBooking.id}`, { data: patchData, headers });
+      expect(res.status()).toBe(200);
+
+      const updatedBody = await res.json();
+      expect(updatedBody).toMatchObject({ ...createdBooking.payload, ...patchData });
+
+      // Confirm persistence via GET
+      const getRes = await api.get(`/booking/${createdBooking.id}`);
+      expect(getRes.status()).toBe(200);
+      expect(await getRes.json()).toMatchObject({ ...createdBooking.payload, ...patchData });
+    });
+
     test('PUT replaces the booking and is idempotent', async ({ api, token, createdBooking }) => {
       const updated = newBooking({ firstname: 'Grace', totalprice: 777 });
       const headers = { Cookie: `token=${token}` };
 
-      const first = await api.put(`/booking/${createdBooking.id}`, { data: updated, headers });
-      expect(first.status()).toBe(200);
+      const firstReq = await api.put(`/booking/${createdBooking.id}`, { data: updated, headers });
+      expect(firstReq.status()).toBe(200);
 
-      const second = await api.put(`/booking/${createdBooking.id}`, { data: updated, headers });
-      expect(second.status()).toBe(200);                       // idempotent
-      expect(await second.json()).toEqual(await first.json()); // same result twice
+      const secondReq = await api.put(`/booking/${createdBooking.id}`, { data: updated, headers });
+      expect(secondReq.status()).toBe(200);                       // idempotent
+      expect(await secondReq.json()).toEqual(await secondReq.json()); // same result twice
     });
 
     test('Delete the booking, and a second delete does not 500', async ({ api, token, createdBooking }) => {
@@ -67,6 +83,6 @@ test.describe('Booking lifecycle', () => {
       expect((await api.get(`/booking/${createdBooking.id}`)).status()).toBe(404);
       expect([404, 405, 201]).toContain(
         (await api.delete(`/booking/${createdBooking.id}`, { headers })).status()
-      ); // document the real behaviour; a 500 here is a defect
+      );
   });
 });

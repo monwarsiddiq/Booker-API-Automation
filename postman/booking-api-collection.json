@@ -42,7 +42,7 @@
               "pm.test(\"schema holds\", () => {",
               "  const expectedFirstname = pm.variables.get(\"firstname\");",
               "  const expectedLastname = pm.variables.get(\"lastname\");",
-              "  const expectedTotalPrice = pm.variables.get(\"totalprice\");",
+              "  const expectedTotalprice = pm.variables.get(\"totalprice\");",
               "});"
             ]
           }
