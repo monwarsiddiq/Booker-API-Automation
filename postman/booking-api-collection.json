@@ -35,12 +35,12 @@
           "script": {
             "exec": [
               "const json = pm.response.json();",
-              "pm.test('NEG-01: Fails login without returning a token', function () {",
+              "pm.test('API-NEG-01: Fails login without returning a token', function () {",
               "  pm.expect(pm.response.code).to.be.oneOf([200, 401, 403]);",
               "  pm.expect(json).to.not.have.property('token');",
               "});",
               "if (pm.response.code === 200) {",
-              "  console.warn('SANDBOX QUIRK (NEG-01): Returned 200 with reason instead of 401.', json);",
+              "  console.warn('SANDBOX QUIRK (API-NEG-01): Returned 200 with reason instead of 401.', json);",
               "}"
             ],
             "type": "text/javascript"
@@ -70,7 +70,7 @@
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test('NEG-03: Returns 404 Not Found for non-existent ID', function () {",
+              "pm.test('API-NEG-02: Returns 404 Not Found for non-existent ID', function () {",
               "  pm.response.to.have.status(404);",
               "});"
             ],
@@ -95,7 +95,7 @@
           "script": {
             "exec": [
               "const body = pm.response.text();",
-              "pm.test('NEG-04: Rejects malformed ID cleanly without DB error leak', function () {",
+              "pm.test('API-NEG-03: Rejects malformed ID cleanly without DB error leak', function () {",
               "  pm.expect(pm.response.code).to.be.oneOf([400, 404]);",
               "  pm.expect(body.toLowerCase()).to.not.include('sql');",
               "  pm.expect(body.toLowerCase()).to.not.include('sqlite');",
@@ -121,11 +121,11 @@
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test('NEG-05: Rejects missing required fields', function () {",
+              "pm.test('API-NEG-04: Rejects missing required fields', function () {",
               "  pm.expect(pm.response.code).to.be.oneOf([400, 422, 500]);",
               "});",
               "if (pm.response.code === 500) {",
-              "  console.warn('SANDBOX QUIRK (NEG-05): Missing required fields triggered 500 instead of 400/422.');",
+              "  console.warn('SANDBOX QUIRK (API-NEG-04): Missing required fields triggered 500 instead of 400/422.');",
               "}"
             ],
             "type": "text/javascript"
@@ -155,10 +155,10 @@
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test('NEG-06: Rejects wrong data types or flags coercion bug', function () {",
+              "pm.test('API-NEG-05: Rejects wrong data types or flags coercion bug', function () {",
               "  pm.expect(pm.response.code).to.be.oneOf([200, 400, 422, 500]);",
               "  if (pm.response.code === 200) {",
-              "    console.warn('BUG/COERCION (NEG-06): Accepted string totalprice/depositpaid as 200.');",
+              "    console.warn('BUG/COERCION (API-NEG-05): Accepted string totalprice/depositpaid as 200.');",
               "  }",
               "});"
             ],
@@ -189,10 +189,10 @@
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test('NEG-07: Evaluates negative price and inverted dates', function () {",
+              "pm.test('API-NEG-06: Evaluates negative price and inverted dates', function () {",
               "  pm.expect(pm.response.code).to.be.oneOf([200, 400, 422, 500]);",
               "  if (pm.response.code === 200) {",
-              "    console.warn('DOMAIN BUG (NEG-07): Persisted negative totalprice or checkout before checkin.');",
+              "    console.warn('DOMAIN BUG (API-NEG-06): Persisted negative totalprice or checkout before checkin.');",
               "  }",
               "});"
             ],
@@ -223,7 +223,7 @@
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test('NEG-08: Rejects unauthenticated PUT with 401/403', function () {",
+              "pm.test('API-NEG-07: Rejects unauthenticated PUT with 401/403', function () {",
               "  pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
               "});"
             ],
@@ -255,7 +255,7 @@
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test('NEG-09: Rejects PUT with incomplete payload', function () {",
+              "pm.test('API-NEG-08: Rejects PUT with incomplete payload', function () {",
               "  pm.expect(pm.response.code).to.be.oneOf([400, 401, 403, 422]);",
               "});"
             ],
@@ -287,7 +287,7 @@
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test('NEG-10: Rejects unauthenticated PATCH with 401/403', function () {",
+              "pm.test('API-NEG-09: Rejects unauthenticated PATCH with 401/403', function () {",
               "  pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
               "});"
             ],
@@ -318,7 +318,7 @@
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test('NEG-11: Rejects unauthenticated or missing-ID DELETE', function () {",
+              "pm.test('API-NEG-10: Rejects unauthenticated or missing-ID DELETE', function () {",
               "  pm.expect(pm.response.code).to.be.oneOf([401, 403, 404, 405]);",
               "});"
             ],
@@ -345,7 +345,7 @@
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test('NEG-12: Blocks bulk delete on /booking collection', function () {",
+              "pm.test('API-NEG-11: Blocks bulk delete on /booking collection', function () {",
               "  pm.expect(pm.response.code).to.be.oneOf([403, 404, 405]);",
               "});"
             ],
@@ -372,11 +372,11 @@
           "listen": "test",
           "script": {
             "exec": [
-              "pm.test('NEG-13: Handles XSS payload without unescaped execution metadata', function () {",
+              "pm.test('API-NEG-12: Handles XSS payload without unescaped execution metadata', function () {",
               "  pm.expect(pm.response.code).to.be.oneOf([200, 400, 422]);",
               "  if (pm.response.code === 200) {",
               "    const json = pm.response.json();",
-              "    console.warn('SECURITY CHECK (NEG-13): Stored raw script string; verify output encoding in UI.', json.booking);",
+              "    console.warn('SECURITY CHECK (API-NEG-12): Stored raw script string; verify output encoding in UI.', json.booking);",
               "  }",
               "});"
             ],

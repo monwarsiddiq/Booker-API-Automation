@@ -18,7 +18,7 @@ jobs:
           API_USER: ${{ secrets.API_USER }}      # secrets, never committed
           API_PASS: ${{ secrets.API_PASS }}
       - run: npx newman run postman/booking-api-collection.json
-             --env-var baseUrl=${{ vars.BASE_URL }} -r cli,junit
+             --env-var baseUrl=${{ vars.BASE_URL }} -r cli,junit,htmlextra
         if: always()
       - uses: actions/upload-artifact@v4
         if: always()                              # upload on failure too — that is when you need it
